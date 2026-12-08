@@ -6,6 +6,11 @@ on:
     paths:
       - 'public/data/weekly.enc.json'
       - '.github/workflows/pages.yml'
+      - 'src/**'
+      - 'index.html'
+      - 'tests/weekly.test.js'
+      - 'scripts/check-public.mjs'
+      - 'package*.json'
 permissions:
   contents: read
   pages: write
