@@ -16,4 +16,4 @@ React/TypeScript, Cloudflare Pages, Supabase PostgreSQL/Auth with RLS, multiling
 Never commit original OJS exports, reviewer roster files, manuscript metadata, review comments, credentials, or production data. Use synthetic test fixtures only. Authorize cloud processing through RESTI editorial management before any operational data upload.
 
 ## Status
-Project initialized. Application code, database provisioning, validation and deployment are not yet complete.
+MVP source committed: CSV ingestion, roster import, workload monitoring, lexical ranking, optional experimental semantic engine, and session-local assignment tracking. Initial Supabase migration is a draft with RLS and no client writes. No cloud database or deployment has been provisioned. Browser and AI model validation are pending. See [operations and release gates](docs/OPERATIONS.md).
