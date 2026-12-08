@@ -1,0 +1,16 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+import {importReport,importRoster} from "../src/core.js";
+import {seal} from "../src/weekly.js";
+const [rosterFile,reportFile,exportedAt,out]=process.argv.slice(2);
+if(!rosterFile||!reportFile||!exportedAt||!out||!out.endsWith(".enc.json"))throw Error("Usage: node scripts/prepare-weekly.mjs <roster.csv> <report.csv> <ISO export timestamp +07:00> <weekly.enc.json>. Passphrase via stdin.");
+const stamp=Date.parse(exportedAt);
+if(!Number.isFinite(stamp)||!exportedAt.endsWith("+07:00")||stamp>Date.now()+300000||Date.now()-stamp>7*86400000)throw Error("Masukkan waktu ekspor aktual WIB, paling lama tujuh hari.");
+const asOf=new Date(stamp+7*3600000).toISOString().slice(0,10);
+const roster=importRoster(await fs.readFile(rosterFile,"utf8"));
+const assignments=importReport(await fs.readFile(reportFile,"utf8"),asOf);
+const password=(await fs.readFile(0,"utf8").catch(async()=>{let s="";for await(const chunk of process.stdin)s+=chunk;return s;})).replace(/\r?\n$/,"");
+const sealed=await seal({schema:1,mode:"production",exportedAt:new Date(stamp).toISOString(),roster,assignments},password);
+await fs.mkdir(path.dirname(out),{recursive:true});
+await fs.writeFile(out,JSON.stringify(sealed)+"\n",{flag:"wx"});
+console.log("Paket terenkripsi dibuat: "+roster.length+" profil; "+assignments.length+" penugasan. Hanya unggah file .enc.json setelah otorisasi editorial.");
