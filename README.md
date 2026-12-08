@@ -1,19 +1,34 @@
-# RESTI SmartReview
+# RESTI SmartReview — V0.2
 
-Internal editorial decision support for Jurnal RESTI only. OJS 3 remains the system of record. No OJS API key, server modification, or automatic assignment is required.
+Internal editorial decision support for **Jurnal RESTI only**. OJS 3 remains the system of record. No OJS API key, server modification, or automatic assignment.
 
-## Planned MVP
-- Import authorized OJS Review Report CSV snapshots and a verified reviewer expertise roster.
-- Validate imports, map reviewer identities, reconcile assignments without duplicates, and expose freshness and unresolved status.
-- Recommend reviewers based on title, optional abstract/keywords, expertise relevance, availability and capacity; screen potential conflicts and explain exclusions.
-- Track editor-confirmed assignments locally until reconciliation with OJS. Final assignment remains in OJS.
-- Dashboard, role-based access, and audit logs.
+## Implemented
+- OJS Review Report CSV and reviewer expertise roster import; strict status and composite assignment key validation.
+- Workload dashboard, historical backlog flags, lexical baseline, bilingual topic evidence, and optional multilingual E5-small local browser inference.
+- Capacity constraints, availability, manual conflict exclusions, and provisional assignment tracking until reconciliation.
+- Snapshot timestamp in WIB and a 12-hour freshness gate. No live OJS connection.
+- Optional shared workspace: Supabase Auth, manager/editor/viewer roles, RLS, transactional roster/import/assignment RPCs and audit events.
+- Cloud mode is fail-closed if required configuration is missing or invalid. Local mode is session-only. Confidential fields such as manuscript title, email and review comments are not retained in the review-report importer.
 
-## Proposed stack
-React/TypeScript, Cloudflare Pages, Supabase PostgreSQL/Auth with RLS, multilingual browser embeddings using Transformers.js. Model quality and hosting limits must be tested. CSV import is the primary integration; browser connectors are out of scope for the MVP.
+## Verification — 2026-12-08
+- Actual export audit: 12,462 assignment rows, 302 accounts, 259 roster profiles; no duplicate composite assignment keys.
+- Windows: Vite production build, 13 synthetic core assertions, local PostgreSQL/PGlite migration/RLS and transaction tests passed.
+- Chrome: CSV import, capacity exclusion, ranking, local assignment tracking and removal, and multilingual E5-small inference passed synthetic smoke checks.
+- These results do not establish expert-labeled recommendation accuracy or live cloud security. Supabase provisioning and Cloudflare deployment are pending.
 
-## Data security
-Never commit original OJS exports, reviewer roster files, manuscript metadata, review comments, credentials, or production data. Use synthetic test fixtures only. Authorize cloud processing through RESTI editorial management before any operational data upload.
+## Local use
+```sh
+npm install
+npm test
+npm run test:db
+npm run build
+npm run test:browser
+npm run dev
+```
+Optional browser AI smoke test: set RUN_SEMANTIC=1 before npm run test:browser. Use authorized private CSVs on a trusted device. Never commit original OJS exports, reviewer roster, manuscript metadata, comments, secrets or production data.
 
-## Status
-MVP source committed: CSV ingestion, roster import, workload monitoring, lexical ranking, optional experimental semantic engine, and session-local assignment tracking. Initial Supabase migration is a draft with RLS and no client writes. No cloud database or deployment has been provisioned. Browser and AI model validation are pending. See [operations and release gates](docs/OPERATIONS.md).
+## Cloud setup
+See [cloud runbook](docs/CLOUD_SETUP.md). Live database and auth checks, dependency audit and editorial approval must precede deployment and real data import. No cloud credentials or editorial records are included in this repository.
+
+## Release status
+GO for local pilot and expert evaluation. HOLD for production until release gates pass.
