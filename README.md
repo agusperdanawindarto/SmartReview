@@ -7,6 +7,8 @@ https://agusperdanawindarto.github.io/SmartReview/
 
 Portal otomatis membaca `public/data/weekly.enc.json` dari deployment terbaru. Jika paket produksi belum diterbitkan, tombol **Coba dengan data contoh** menampilkan profil fiktif; tidak boleh digunakan untuk penugasan. Jika paket tersedia, editor cukup membuka dengan frasa sandi sekali per sesi. Tidak ada unggahan CSV pada halaman editor.
 
+Paket awal 8 Desember 2026 ditransfer sebagai 19 fragmen ciphertext dalam `snapshots/20261208/`; CI menyusun file asli dan memeriksa SHA-256 sebelum deployment. Pembaruan berikutnya tetap cukup satu file `public/data/weekly.enc.json`, yang diprioritaskan di atas paket awal.
+
 ## Pembaruan Sabtu (admin saja)
 1. Unduh OJS Review Report CSV lengkap. Catat tanggal/jam ekspor aktual WIB. Simpan di perangkat terpercaya, di luar repository.
 2. Gunakan roster CSV standar (header `name,affiliation,country,expertise,usernames,mapping_status`) yang sudah disinkronkan dan diperiksa.

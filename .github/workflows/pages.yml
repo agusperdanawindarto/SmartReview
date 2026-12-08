@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'public/data/weekly.enc.json'
+      - 'snapshots/**'
       - '.github/workflows/pages.yml'
       - 'src/**'
       - 'index.html'
