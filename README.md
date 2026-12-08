@@ -30,7 +30,7 @@ Optional browser AI smoke test: set RUN_SEMANTIC=1 before npm run test:browser. 
 ## V0.3 verification — 2026-12-08
 - Windows production build, 18 core assertions, and Chromium end-to-end synthetic test passed, including E5-small inference and same-submission/round exclusion.
 - AES-GCM vault create, lock, reload, wrong-password rejection, restore and deletion passed. No synthetic reviewer/title/passphrase appeared in recorded outbound requests and no outbound data-write requests were observed. This is not an exhaustive security audit.
-- Production dependency audit found three high-severity package entries (Transformers.js, sharp, tar). GitHub Pages deployment now has a blocking high-severity audit gate. The production release remains on HOLD until remediation and retesting.
+- Initial production dependency audit found three high-severity package entries (Transformers.js, sharp, tar). An isolated upgrade to Transformers.js 4.3.2 and tar 8.0.2 resolved the reported findings (0 vulnerabilities in npm audit --omit=dev); 18 core assertions, Vite build and browser AI/vault/privacy smoke tests passed again. The validated package resolution is committed. GitHub Pages workflow enforces npm ci and the high-severity audit gate. This is not a comprehensive security certification.
 - Pages is not enabled; the target website returned HTTP 404. The workflow is present; no Pages run has been recorded.
 
 ## GitHub Pages — primary deployment
@@ -39,4 +39,4 @@ Use Settings > Pages > Source: GitHub Actions, then Actions > Deploy SmartReview
 The default session keeps data in memory. V0.3 also offers an explicit opt-in AES-GCM encrypted IndexedDB vault (PBKDF2, 600,000 iterations), using a user passphrase, with lock and deletion controls. No central accounts, shared database, or cross-device synchronization. A forgotten passphrase cannot be recovered. Use only a trusted device. GitHub project pages on the same hostname share browser origin; encryption at rest does not protect an unlocked workspace from compromised scripts. Do not import real editorial data until institutional approval and security review.
 
 ## Release status
-GO for local pilot using synthetic data and expert evaluation. HOLD deployment until dependency security gate passes. HOLD real editorial data until institutional approval, deployment verification and security review. No central synchronization or authentication in the Pages configuration.
+GO for local pilot using synthetic data and expert evaluation. GO for GitHub Pages synthetic-data deployment once Pages is enabled and the Actions security gate passes. HOLD real editorial data until institutional approval, deployment verification and security review. No central synchronization or authentication in the Pages configuration.
