@@ -5,7 +5,12 @@ const env=import.meta.env||{};
 const url=(env.VITE_SUPABASE_URL||"").replace(/\/$/,"");
 const key=env.VITE_SUPABASE_PUBLISHABLE_KEY||"";
 let session=null;
-export const configured=Boolean(/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)&&key);
+function validPublicKey(k){
+ if(/^sb_publishable_[A-Za-z0-9_-]+$/.test(k))return true;
+ try{const p=k.split(".");if(p.length!==3)return false;const data=p[1].replace(/-/g,"+").replace(/_/g,"/");return JSON.parse(atob(data)).role==="anon";}catch{return false;}
+}
+export const configured=Boolean(/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)&&validPublicKey(key));
+export const required=Boolean(url||key||env.VITE_REQUIRE_CLOUD==="true");
 function safeError(status,body){return new Error(status===401?"Sesi tidak sah atau kedaluwarsa; login ulang.":status===403?"Akses ditolak.":String(body?.message||body?.msg||"Permintaan cloud gagal ("+status+").").slice(0,240));}
 async function request(path,body,token){if(!configured)throw Error("Supabase belum dikonfigurasi.");const headers={"apikey":key,"Content-Type":"application/json"};if(token)headers.Authorization="Bearer "+token;const response=await fetch(url+path,{method:"POST",headers,body:JSON.stringify(body),cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"});const data=await response.json().catch(()=>null);if(!response.ok)throw safeError(response.status,data);return data;}
 export async function signIn(email,password){session=null;const s=await request("/auth/v1/token?grant_type=password",{email,password});if(!s?.access_token)throw Error("Token login tidak tersedia.");session={access:s.access_token,expires:Date.now()+Number(s.expires_in||3600)*1000};try{return await workspace();}catch(e){session=null;throw e;}}
