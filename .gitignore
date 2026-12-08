@@ -30,3 +30,5 @@ test-results/
 !public/data/
 public/data/*
 !public/data/weekly.enc.json
+
+!public/data/.gitkeep
