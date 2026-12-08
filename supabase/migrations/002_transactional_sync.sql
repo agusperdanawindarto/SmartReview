@@ -16,9 +16,9 @@ begin
  if jsonb_typeof(p_rows) is distinct from 'array' then raise exception 'Invalid roster'; end if;
  n:=jsonb_array_length(p_rows);
  if n<1 or n>5000 then raise exception 'Invalid roster size'; end if;
- if exists(select 1 from jsonb_array_elements(p_rows) v where coalesce(trim(v->>'name'),'')='' or jsonb_typeof(v->'usernames') is distinct from 'array' or length(v->>'name')>300 or length(coalesce(v->>'expertise',''))>4000) then raise exception 'Invalid profile'; end if;
- if exists(select lower(trim(v->>'name')) from jsonb_array_elements(p_rows) v group by 1 having count(*)>1) then raise exception 'Duplicate profile'; end if;
- if exists(select v->'usernames'->>0 from jsonb_array_elements(p_rows) v where v->>'mappingStatus'='Exact' and jsonb_array_length(v->'usernames')=1 group by 1 having count(*)>1) then raise exception 'Duplicate account'; end if;
+ if exists(select 1 from jsonb_array_elements(p_rows) as e(item) where coalesce(trim(item->>'name'),'')='' or jsonb_typeof(item->'usernames') is distinct from 'array' or length(item->>'name')>300 or length(coalesce(item->>'expertise',''))>4000) then raise exception 'Invalid profile'; end if;
+ if exists(select lower(trim(item->>'name')) from jsonb_array_elements(p_rows) as e(item) group by 1 having count(*)>1) then raise exception 'Duplicate profile'; end if;
+ if exists(select trim(item->'usernames'->>0) from jsonb_array_elements(p_rows) as e(item) where item->>'mappingStatus'='Exact' and jsonb_array_length(item->'usernames')=1 group by 1 having count(*)>1) then raise exception 'Duplicate account'; end if;
  update public.reviewers set active=false;
  update public.reviewer_accounts set verified=false,reviewer_id=null;
  for v in select value from jsonb_array_elements(p_rows) loop
@@ -52,7 +52,7 @@ begin
   raise exception 'Snapshot older than or equal to current';
  end if;
  -- Temporary stage: only approved fields, no manuscript title, email or comments.
- create temporary table sr_stage(
+ create temporary table pg_temp.sr_stage(
  submission_id text not null check(submission_id~'^[0-9]+$'),
  review_round text not null check(review_round~'^[1-9][0-9]*$'),
  stage text not null check(length(stage) between 1 and 100),
