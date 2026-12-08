@@ -1,0 +1,34 @@
+import fs from "node:fs";
+import assert from "node:assert/strict";
+import {PGlite} from "@electric-sql/pglite";
+const db=new PGlite();
+const manager="11111111-1111-4111-8111-111111111111",editor="22222222-2222-4222-8222-222222222222",viewer="33333333-3333-4333-8333-333333333333",outsider="44444444-4444-4444-8444-444444444444";
+const q=(s,params=[])=>db.query(s,params);
+const setUser=async(id,role="authenticated")=>{await db.exec("reset role");await q("select set_config('request.jwt.claim.sub',$1,false)",[id||""]);await db.exec("set role "+role);};
+const call=async(name,args=[])=>{const placeholders=args.map((_,i)=>"$"+(i+1));return (await q("select public."+name+"("+placeholders.join(",")+") as value",args)).rows[0].value;};
+try{
+ await db.exec("create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;");
+ for(const file of ["001_initial.sql","002_transactional_sync.sql"])await db.exec(fs.readFileSync(new URL("../supabase/migrations/"+file,import.meta.url),"utf8"));
+ for(const id of [manager,editor,viewer,outsider])await q("insert into auth.users(id) values($1)",[id]);
+ for(const [id,role] of [[manager,"manager"],[editor,"editor"],[viewer,"viewer"]])await q("insert into public.editor_members(user_id,role) values($1,$2)",[id,role]);
+ const profile={name:"Synthetic Reviewer",affiliation:"Synthetic Institution",country:"ID",expertise:"Computer Vision",usernames:["test_a"],mappingStatus:"Exact"};
+ const now=Date.now();const t1=new Date(now-3600000).toISOString(),t2=new Date(now-1800000).toISOString(),t3=new Date(now-900000).toISOString(),day=new Date(now-86400000).toISOString().slice(0,10);
+ const row={submission:"100",round:"1",stage:"Review",username:"test_a",assigned:day,notified:day,confirmed:"",completed:"",responseDue:"",reviewDue:"",declined:false,cancelled:false,comment:"must not persist"};
+ await setUser("", "anon");await assert.rejects(()=>call("sr_workspace"));
+ await setUser(outsider);await assert.rejects(()=>call("sr_workspace"));assert.equal((await q("select count(*)::int as n from public.reviewers")).rows[0].n,0);
+ await setUser(manager);assert.equal(await call("sr_import_roster",[JSON.stringify([profile])]),1);
+ await assert.rejects(()=>call("sr_import_roster",[JSON.stringify([profile,profile])]));
+ await setUser(editor);await assert.rejects(()=>call("sr_import_roster",[JSON.stringify([profile])]));
+ const result=await call("sr_import_report",[JSON.stringify([row]),t1,"a".repeat(64)]);assert.equal(result.rows,1);
+ let state=await call("sr_workspace");assert.equal(state.role,"editor");assert.equal(state.roster.length,1);assert.equal(state.assignments.length,1);assert.equal("comment" in state.assignments[0],false);
+ await assert.rejects(()=>q("insert into public.reviewers(name) values('forbidden')"));
+ assert.equal((await call("sr_import_report",[JSON.stringify([row]),t1,"a".repeat(64)])).duplicate,true);
+ await assert.rejects(()=>call("sr_import_report",[JSON.stringify([row]),t1,"b".repeat(64)]));
+ await call("sr_record_assignment",["101","1","test_a"]);await assert.rejects(()=>call("sr_record_assignment",["101","1","test_a"]));assert.equal((await call("sr_workspace")).local.length,1);
+ const row2={...row,submission:"101"};await assert.rejects(()=>call("sr_import_report",[JSON.stringify([row2]),t2,"b".repeat(64)]));assert.equal((await call("sr_workspace")).assignments.length,1);
+ assert.equal((await call("sr_import_report",[JSON.stringify([row,row2]),t2,"c".repeat(64)])).reconciled,1);state=await call("sr_workspace");assert.equal(state.assignments.length,2);assert.equal(state.local.length,0);
+ await call("sr_record_assignment",["102","1","test_a"]);await call("sr_remove_assignment",["102","1","test_a"]);assert.equal((await call("sr_workspace")).local.length,0);
+ await setUser(viewer);assert.equal((await call("sr_workspace")).role,"viewer");await assert.rejects(()=>call("sr_import_report",[JSON.stringify([row,row2]),t3,"d".repeat(64)]));await assert.rejects(()=>call("sr_record_assignment",["103","1","test_a"]));
+ await setUser(outsider);assert.equal((await q("select count(*)::int as n from public.review_assignments")).rows[0].n,0);
+ console.log("Database migration, RLS, role authorization, atomic sync, duplicate rejection, reconciliation and privacy checks passed (mock auth claims, synthetic data).");
+}finally{await db.close();}
