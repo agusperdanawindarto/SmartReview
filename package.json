@@ -8,7 +8,9 @@
     "build": "vite build --base=./",
     "test": "node tests/core.test.js",
     "test:db": "node tests/db.test.js",
-    "test:browser": "node tests/browser.test.js"
+    "test:browser": "node tests/browser.test.js",
+    "test:weekly": "node tests/weekly.test.js",
+    "test:portal": "node tests/portal.test.js"
   },
   "dependencies": {
     "@huggingface/transformers": "4.3.2"
