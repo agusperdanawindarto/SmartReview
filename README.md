@@ -27,10 +27,16 @@ npm run dev
 ```
 Optional browser AI smoke test: set RUN_SEMANTIC=1 before npm run test:browser. Use authorized private CSVs on a trusted device. Never commit original OJS exports, reviewer roster, manuscript metadata, comments, secrets or production data.
 
+## V0.3 verification — 2026-12-08
+- Windows production build, 18 core assertions, and Chromium end-to-end synthetic test passed, including E5-small inference and same-submission/round exclusion.
+- AES-GCM vault create, lock, reload, wrong-password rejection, restore and deletion passed. No synthetic reviewer/title/passphrase appeared in recorded outbound requests and no outbound data-write requests were observed. This is not an exhaustive security audit.
+- Production dependency audit found three high-severity package entries (Transformers.js, sharp, tar). GitHub Pages deployment now has a blocking high-severity audit gate. The production release remains on HOLD until remediation and retesting.
+- Pages is not enabled; the target website returned HTTP 404. The workflow is present; no Pages run has been recorded.
+
 ## GitHub Pages — primary deployment
 Use Settings > Pages > Source: GitHub Actions, then Actions > Deploy SmartReview to GitHub Pages > Run workflow. The workflow publishes only the compiled dist folder. Expected URL: https://agusperdanawindarto.github.io/SmartReview/ (not live until verified). Private repositories require an eligible GitHub plan; the site can be public even when source is private. Never include real editorial data in deployed assets. Supabase and Cloudflare are not required; the earlier cloud implementation is retained only as an optional future architecture.
 
 The default session keeps data in memory. V0.3 also offers an explicit opt-in AES-GCM encrypted IndexedDB vault (PBKDF2, 600,000 iterations), using a user passphrase, with lock and deletion controls. No central accounts, shared database, or cross-device synchronization. A forgotten passphrase cannot be recovered. Use only a trusted device. GitHub project pages on the same hostname share browser origin; encryption at rest does not protect an unlocked workspace from compromised scripts. Do not import real editorial data until institutional approval and security review.
 
 ## Release status
-GO for static deployment with synthetic data, local pilot and expert evaluation. Pages activation and V0.3 end-to-end verification pending. Previous V0.2 tests above remain historical results, not a claim of V0.3 verification.
+GO for local pilot using synthetic data and expert evaluation. HOLD deployment until dependency security gate passes. HOLD real editorial data until institutional approval, deployment verification and security review. No central synchronization or authentication in the Pages configuration.
