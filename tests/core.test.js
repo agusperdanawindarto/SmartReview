@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import {importReport,importRoster,workload,rankReviewers} from "../src/core.js";
+const h="Submission ID,Round,Stage,Reviewer,Date Assigned,Date Notified,Date Confirmed,Date Completed,Response Due Date,Review Due Date,Declined,Cancelled,Comments On Submission";
+const row='1,1,Review,test_a,2026-12-01,2026-12-01,2026-12-02,,2026-12-03,2026-12-15,No,No,"line one,\nline two"';
+const date="2026-12-08";
+const a=importReport(h+"\n"+row,date);
+assert.equal(a[0].status,"accepted");
+assert.equal("Comments On Submission" in a[0],false);
+assert.equal(workload(a,date,[a[0]]).get("test_a").local,0);
+assert.throws(()=>importReport(h+"\n"+row+"\n"+row,date));
+const roster=importRoster("name,affiliation,country,expertise,usernames,mapping_status\nTest A,Test,ID,Computer Vision,test_a,Exact\nTest B,Test,ID,Computer Vision,test_b,Not found");
+const r=rankReviewers(roster,workload(a,date),"Computer Vision",1);
+assert.equal(r.some(x=>x.eligible),false);
+assert.equal(rankReviewers(roster,workload(a,date),"Computer Vision",3).find(x=>x.name==="Test A").eligible,true);
+assert.equal(rankReviewers(roster,workload(a,date),"Computer Vision",3).find(x=>x.name==="Test B").eligible,false);
+console.log("7 assertions passed");
