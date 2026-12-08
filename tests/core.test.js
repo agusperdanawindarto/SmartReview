@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {importReport,importRoster,workload,rankReviewers} from "../src/core.js";
+import {importReport,importRoster,workload,rankReviewers,topicEvidence} from "../src/core.js";
 const h="Submission ID,Round,Stage,Reviewer,Date Assigned,Date Notified,Date Confirmed,Date Completed,Response Due Date,Review Due Date,Declined,Cancelled,Comments On Submission";
 const row='1,1,Review,test_a,2026-12-01,2026-12-01,2026-12-02,,2026-12-03,2026-12-15,No,No,"line one,\nline two"';
 const date="2026-12-08";
@@ -13,4 +13,10 @@ const r=rankReviewers(roster,workload(a,date),"Computer Vision",1);
 assert.equal(r.some(x=>x.eligible),false);
 assert.equal(rankReviewers(roster,workload(a,date),"Computer Vision",3).find(x=>x.name==="Test A").eligible,true);
 assert.equal(rankReviewers(roster,workload(a,date),"Computer Vision",3).find(x=>x.name==="Test B").eligible,false);
-console.log("7 assertions passed");
+assert.equal(topicEvidence("Geographic Information System and Spatial Analysis","Information System").pass,false);
+assert.equal(topicEvidence("Geographic Information System and Spatial Analysis","Spatial Analysis; GIS").pass,true);
+assert.equal(topicEvidence("Analisis sentimen berbasis pembelajaran mesin","Natural Language Processing").pass,true);
+assert.equal(rankReviewers([{...roster[0],available:false}],workload(a,date),"Computer Vision",3)[0].eligible,false);
+assert.equal(rankReviewers([{...roster[0],capacity:1}],workload(a,date),"Computer Vision",3)[0].eligible,false);
+assert.equal(rankReviewers(roster,workload(a,date),"Computer Vision",3,0.2,null,["test_a"]).some(x=>x.eligible),false);
+console.log("13 assertions passed");
