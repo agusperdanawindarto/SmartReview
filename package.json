@@ -1,1 +1,17 @@
-{"name":"resti-smartreview","version":"0.1.0","private":true,"type":"module","scripts":{"test":"node tests/core.test.js"}}
+{
+  "name": "resti-smartreview",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "test": "node tests/core.test.js"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "3.8.1"
+  },
+  "devDependencies": {
+    "vite": "^6.4.0"
+  }
+}
