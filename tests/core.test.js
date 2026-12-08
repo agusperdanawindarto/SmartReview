@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {importReport,importRoster,workload,rankReviewers,topicEvidence} from "../src/core.js";
+import {importReport,importRoster,workload,rankReviewers,topicEvidence,assignedForSubmission} from "../src/core.js";
 const h="Submission ID,Round,Stage,Reviewer,Date Assigned,Date Notified,Date Confirmed,Date Completed,Response Due Date,Review Due Date,Declined,Cancelled,Comments On Submission";
 const row='1,1,Review,test_a,2026-12-01,2026-12-01,2026-12-02,,2026-12-03,2026-12-15,No,No,"line one,\nline two"';
 const date="2026-12-08";
@@ -19,4 +19,9 @@ assert.equal(topicEvidence("Analisis sentimen berbasis pembelajaran mesin","Natu
 assert.equal(rankReviewers([{...roster[0],available:false}],workload(a,date),"Computer Vision",3)[0].eligible,false);
 assert.equal(rankReviewers([{...roster[0],capacity:1}],workload(a,date),"Computer Vision",3)[0].eligible,false);
 assert.equal(rankReviewers(roster,workload(a,date),"Computer Vision",3,0.2,null,["test_a"]).some(x=>x.eligible),false);
-console.log("13 assertions passed");
+assert.deepEqual(assignedForSubmission(a,[],"1","1"),["test_a"]);
+assert.deepEqual(assignedForSubmission(a,[],"1","2"),[]);
+assert.equal(rankReviewers(roster,workload(a,date),"Computer Vision",3,.2,null,[],["test_a"])[0].eligible,false);
+assert.equal(rankReviewers(roster,workload(a,date),"Computer Vision",3,.2,null,[],["test_a"]).find(x=>x.name==="Test A").reason,"Sudah pernah ditugaskan pada ronde ini");
+assert.deepEqual(assignedForSubmission(a,[{submission:"1",round:"1",username:"test_c"}],"1","1"),["test_a","test_c"]);
+console.log("18 assertions passed");
