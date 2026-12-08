@@ -25,3 +25,8 @@ coverage/
 .qa/
 playwright-report/
 test-results/
+
+# Only the approved encrypted snapshot may be committed from data directories.
+!public/data/
+public/data/*
+!public/data/weekly.enc.json
