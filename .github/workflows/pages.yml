@@ -1,6 +1,11 @@
 name: Deploy SmartReview to GitHub Pages
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'public/data/weekly.enc.json'
+      - '.github/workflows/pages.yml'
 permissions:
   contents: read
   pages: write
@@ -22,6 +27,8 @@ jobs:
       - name: Dependency security gate
         run: npm audit --omit=dev --audit-level=high
       - run: npm test
+      - run: npm run test:weekly
+      - run: node scripts/check-public.mjs
       - run: npm run build
         env:
           VITE_REQUIRE_CLOUD: 'false'
