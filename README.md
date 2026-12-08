@@ -1,42 +1,33 @@
-# RESTI SmartReview — V0.3 (GitHub Pages)
+# RESTI SmartReview — Weekly Editorial Portal
 
-Internal editorial decision support for **Jurnal RESTI only**. OJS 3 remains the system of record. No OJS API key, server modification, or automatic assignment.
+Aplikasi satu halaman khusus Jurnal RESTI. Masukkan judul artikel, lihat shortlist AI berdasarkan kepakaran dan beban efektif, lalu verifikasi dan tugaskan reviewer melalui OJS. GitHub Pages adalah satu-satunya hosting. Tidak ada API key OJS, Supabase, atau Cloudflare dalam portal.
 
-## Implemented
-- OJS Review Report CSV and reviewer expertise roster import; strict status and composite assignment key validation.
-- Workload dashboard, historical backlog flags, lexical baseline, bilingual topic evidence, and optional multilingual E5-small local browser inference.
-- Capacity constraints, availability, manual conflict exclusions, and provisional assignment tracking until reconciliation.
-- Snapshot timestamp in WIB and a 12-hour freshness gate. No live OJS connection.
-- Optional shared workspace: Supabase Auth, manager/editor/viewer roles, RLS, transactional roster/import/assignment RPCs and audit events.
-- Cloud mode is fail-closed if required configuration is missing or invalid. Local mode is session-only. Confidential fields such as manuscript title, email and review comments are not retained in the review-report importer.
+## Buka aplikasi
+https://agusperdanawindarto.github.io/SmartReview/
 
-## Verification — 2026-12-08
-- Actual export audit: 12,462 assignment rows, 302 accounts, 259 roster profiles; no duplicate composite assignment keys.
-- Windows: Vite production build, 13 synthetic core assertions, local PostgreSQL/PGlite migration/RLS and transaction tests passed.
-- Chrome: CSV import, capacity exclusion, ranking, local assignment tracking and removal, and multilingual E5-small inference passed synthetic smoke checks.
-- These results do not establish expert-labeled recommendation accuracy or live cloud security. Supabase provisioning and Cloudflare deployment are pending.
+Portal otomatis membaca `public/data/weekly.enc.json` dari deployment terbaru. Jika paket produksi belum diterbitkan, tombol **Coba dengan data contoh** menampilkan profil fiktif; tidak boleh digunakan untuk penugasan. Jika paket tersedia, editor cukup membuka dengan frasa sandi sekali per sesi. Tidak ada unggahan CSV pada halaman editor.
 
-## Local use
+## Pembaruan Sabtu (admin saja)
+1. Unduh OJS Review Report CSV lengkap. Catat tanggal/jam ekspor aktual WIB. Simpan di perangkat terpercaya, di luar repository.
+2. Gunakan roster CSV standar (header `name,affiliation,country,expertise,usernames,mapping_status`) yang sudah disinkronkan dan diperiksa.
+3. Jalankan skrip lokal pada checkout repository (PowerShell, Node 22 atau lebih baru):
+   ```powershell
+   .\scripts\Prepare-Weekly.ps1 -Roster 'D:\private\roster.csv' -Report 'D:\private\reviews.csv' -ExportedAt '2026-12-12T08:00:00+07:00' -Output 'D:\private\weekly.enc.json'
+   ```
+   Contoh tanggal dan path harus diganti dengan nilai aktual. Masukkan frasa sandi editorial yang kuat, unik, minimal 20 karakter, disalurkan ke editor secara aman. Skrip menolak output yang sudah ada untuk menghindari overwrite tidak sengaja.
+4. Setelah persetujuan pengelola editorial untuk menyimpan ciphertext di hosting publik, unggah/replace **hanya** `public/data/weekly.enc.json` melalui GitHub. Push ke main memicu GitHub Actions dan pembaruan Pages otomatis. Periksa hasil Actions dan tanggal data di website.
+5. Jangan pernah mengunggah CSV asli, roster, judul naskah, email, komentar review, frasa sandi atau kunci. GitHub adalah repository publik; ciphertext pun dapat diunduh dan historinya dapat bertahan. Enkripsi bukan pengganti kontrol akses server; perangkat terpercaya dan frasa sandi berentropi tinggi diperlukan. Jangan gunakan data aktual bila kebijakan RESTI melarang penyimpanan ciphertext di publik.
+
+## Interpretasi
+Snapshot berlaku maksimum tujuh hari (Sabtu ke Sabtu). Bukan data real-time; penugasan baru oleh editor lain tidak tercermin hingga pembaruan. Verifikasi OJS sebelum menugaskan. Batas beban efektif awal 3, skor AI 0.75 (ambang sementara, bukan probabilitas). Data yang identitasnya tidak terverifikasi tidak diikutkan. Tidak ada penugasan otomatis, akun pusat, atau sinkronisasi lokal lintas editor. Enkripsi AES-GCM, PBKDF2-SHA256 600.000 iterasi. Frasa sandi tidak disimpan dalam repository atau browser. Model AI diunduh saat digunakan dan inferensi berjalan di browser.
+
+## Pengujian
 ```sh
-npm install
+npm ci --ignore-scripts
 npm test
-npm run test:db
+npm run test:weekly
+node scripts/check-public.mjs
 npm run build
-npm run test:browser
-npm run dev
+npm run test:portal
 ```
-Optional browser AI smoke test: set RUN_SEMANTIC=1 before npm run test:browser. Use authorized private CSVs on a trusted device. Never commit original OJS exports, reviewer roster, manuscript metadata, comments, secrets or production data.
-
-## V0.3 verification — 2026-12-08
-- Windows production build, 18 core assertions, and Chromium end-to-end synthetic test passed, including E5-small inference and same-submission/round exclusion.
-- AES-GCM vault create, lock, reload, wrong-password rejection, restore and deletion passed. No synthetic reviewer/title/passphrase appeared in recorded outbound requests and no outbound data-write requests were observed. This is not an exhaustive security audit.
-- Initial production dependency audit found three high-severity package entries (Transformers.js, sharp, tar). An isolated upgrade to Transformers.js 4.3.2 and tar 8.0.2 resolved the reported findings (0 vulnerabilities in npm audit --omit=dev); 18 core assertions, Vite build and browser AI/vault/privacy smoke tests passed again. The validated package resolution is committed. GitHub Pages workflow enforces npm ci and the high-severity audit gate. This is not a comprehensive security certification.
-- Pages is not enabled; the target website returned HTTP 404. The workflow is present; no Pages run has been recorded.
-
-## GitHub Pages — primary deployment
-Use Settings > Pages > Source: GitHub Actions, then Actions > Deploy SmartReview to GitHub Pages > Run workflow. The workflow publishes only the compiled dist folder. Expected URL: https://agusperdanawindarto.github.io/SmartReview/ (not live until verified). Private repositories require an eligible GitHub plan; the site can be public even when source is private. Never include real editorial data in deployed assets. Supabase and Cloudflare are not required; the earlier cloud implementation is retained only as an optional future architecture.
-
-The default session keeps data in memory. V0.3 also offers an explicit opt-in AES-GCM encrypted IndexedDB vault (PBKDF2, 600,000 iterations), using a user passphrase, with lock and deletion controls. No central accounts, shared database, or cross-device synchronization. A forgotten passphrase cannot be recovered. Use only a trusted device. GitHub project pages on the same hostname share browser origin; encryption at rest does not protect an unlocked workspace from compromised scripts. Do not import real editorial data until institutional approval and security review.
-
-## Release status
-GO for local pilot using synthetic data and expert evaluation. GO for GitHub Pages synthetic-data deployment once Pages is enabled and the Actions security gate passes. HOLD real editorial data until institutional approval, deployment verification and security review. No central synchronization or authentication in the Pages configuration.
+Set RUN_SEMANTIC=1 untuk smoke test AI. Pengujian menggunakan data sintetis. Akurasi terhadap label pakar dan persetujuan keamanan operasional masih diperlukan. Kode MVP terdahulu dipertahankan sebagai riwayat pengembangan; portal baru memakai src/portal.js.
