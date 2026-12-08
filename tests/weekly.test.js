@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import {demoSnapshot} from "../src/demo.js";
+import {seal,unseal,isEnvelope,snapshotState,MAX_AGE} from "../src/weekly.js";
+const demo=demoSnapshot(),production={...demo,mode:"production"},password="test-only-strong-phrase-987654321";
+const envelope=await seal(production,password);
+assert(isEnvelope(envelope));assert(!JSON.stringify(envelope).includes("Contoh Reviewer"));
+assert.deepEqual(await unseal(envelope,password),production);
+await assert.rejects(()=>unseal(envelope,"wrong"));
+await assert.rejects(()=>seal(production,"short"));
+assert.equal(isEnvelope({...envelope,roster:demo.roster}),false);
+assert.equal(snapshotState(demo),"demo");assert.equal(snapshotState(production),"weekly");assert.equal(snapshotState(production,Date.parse(production.exportedAt)+MAX_AGE+1),"stale");
+console.log("9 weekly snapshot checks passed.");
