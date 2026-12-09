@@ -35,7 +35,7 @@ async function sync(){
  $("adminLink").hidden=role!=="admin"||adminMode;
  $("dataAdmin").hidden=!adminMode;$("workspace").hidden=adminMode;
  const {data:row,error}=await client.from("resti_snapshot").select("payload,revision,exported_at").eq("id",1).maybeSingle();if(error)throw error;if(seq!==requestSeq)return;
- if(!row){clear();$("adminLink").hidden=role!=="admin"||adminMode;$("dataAdmin").hidden=!adminMode;$("workspace").hidden=true;$("rosterFile").required=true;status("Database awal belum diterbitkan. Administrator perlu mengimpor roster dan Review Report sekali.");return;}
+ if(!row){if(data)clear();$("adminLink").hidden=role!=="admin"||adminMode;$("dataAdmin").hidden=!adminMode;$("workspace").hidden=true;$("rosterFile").required=true;status("Database awal belum diterbitkan. Administrator perlu mengimpor roster dan Review Report sekali.");return;}
  if(!data||data.revision!==row.revision){const p=validatePayload(row.payload);load({...p,revision:row.revision});}
  else updateStatus();
  $("workspace").hidden=adminMode;$("dataAdmin").hidden=!adminMode;
