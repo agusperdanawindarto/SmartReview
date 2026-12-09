@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
     paths:
-      - 'public/data/weekly.enc.json'
-      - 'snapshots/**'
+      - 'public/data/weekly.public.json'
+      - 'tests/public-snapshot.test.mjs'
       - '.github/workflows/pages.yml'
       - 'src/**'
       - 'index.html'
@@ -34,6 +34,7 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
       - run: npm test
       - run: npm run test:weekly
+      - run: node tests/public-snapshot.test.mjs
       - run: node scripts/check-public.mjs
       - run: npm run build
         env:
@@ -43,6 +44,7 @@ jobs:
       - run: |
           touch dist/.nojekyll
           test -f dist/index.html
+          test ! -e dist/data/weekly.enc.json
           if find dist -type f \( -iname '*.csv' -o -iname '*.xlsx' -o -iname '*.pdf' -o -iname '*.sql' -o -name '.env*' \) | grep -q .; then
             echo 'Disallowed editorial or configuration file in deployment'
             exit 1

@@ -1,28 +1,21 @@
-# RESTI SmartReview — Weekly Editorial Portal
+# RESTI SmartReview — GitHub Pages only
 
-Aplikasi satu halaman khusus Jurnal RESTI. Masukkan judul artikel, lihat shortlist AI berdasarkan kepakaran dan beban efektif, lalu verifikasi dan tugaskan reviewer melalui OJS. GitHub Pages adalah satu-satunya hosting. Tidak ada API key OJS, Supabase, atau Cloudflare dalam portal.
+No Supabase, no OJS API, no login, no new passphrase. Same public hosting pattern as FaHuSa-Games. The editor portal automatically fetches `public/data/weekly.public.json`; the local full-detail SmartReview remains separate.
 
-## Buka aplikasi
-https://agusperdanawindarto.github.io/SmartReview/
+## IMPORTANT: public means public
+Names, affiliation, expertise and coarse workload status per reviewer are personal/editorial information. A public JSON file and all its revisions can be downloaded by anyone. Removing email, manuscript title, reviewer username, submission ID, dates of individual assignments, comments and exact counts does not make named workload anonymous. Obtain documented approval of RESTI's data owner for these specific fields before creating or publishing a real snapshot. The public branch is initially empty; only synthetic demonstration is available. No private source file has been uploaded.
 
-Portal membuka dashboard langsung tanpa password. Tidak ada pengiriman CSV ke GitHub atau penyimpanan data aktual di browser secara persisten. Paket ciphertext lama dipertahankan sebagai arsip dan tidak lagi dibaca oleh portal. Data demo fiktif hanya muncul bila dipilih secara eksplisit.
+If approval is not granted, use the local app for full editorial data or a private access-controlled GitHub data distribution mechanism; no-login public Pages cannot meet confidentiality requirements.
 
-## Pembaruan Sabtu (admin)
-1. Unduh OJS Review Report CSV dan roster CSV standar (header `name,affiliation,country,expertise,usernames,mapping_status`) pada perangkat tepercaya.
-2. Buka aplikasi, pilih **Update database (CSV lokal)**, pilih kedua file pada impor awal, isi waktu ekspor WIB aktual, lalu tekan **Perbarui data lokal**.
-3. Dalam sesi yang sama, pembaruan berikutnya cukup memilih Review Report CSV bila roster tidak berubah. Data hilang ketika halaman ditutup, dimuat ulang atau tombol Hapus data sesi ditekan.
-4. Jangan unggah CSV asli, roster, judul naskah, email, komentar review, atau kunci ke GitHub. Karena hosting publik tidak memiliki kontrol akses server, pembaruan lokal tidak tersinkronisasi ke seluruh editor. Sinkronisasi privat memerlukan hosting/data privat yang terautentikasi. Gunakan hanya perangkat dan browser tepercaya sesuai kebijakan editorial.
-
-## Interpretasi
-Snapshot berlaku maksimum tujuh hari (Sabtu ke Sabtu). Bukan data real-time; penugasan baru oleh editor lain tidak tercermin hingga pembaruan. Verifikasi OJS sebelum menugaskan. Batas beban efektif awal 3, skor AI 0.75 (ambang sementara, bukan probabilitas). Data yang identitasnya tidak terverifikasi tidak diikutkan. Tidak ada penugasan otomatis, akun pusat, atau sinkronisasi lokal lintas editor. Paket historis menggunakan AES-GCM dan PBKDF2-SHA256 600.000 iterasi; tidak digunakan dalam mode lokal tanpa sandi. Model AI diunduh saat digunakan dan inferensi berjalan di browser.
-
-## Pengujian
-```sh
-npm ci --ignore-scripts
-npm test
-npm run test:weekly
-node scripts/check-public.mjs
-npm run build
-npm run test:portal
+## Saturday procedure (after approval)
+1. Export the Review Report CSV from OJS to the private folder. Keep the roster fixed locally; update only if reviewer membership changes.
+2. Run the local export script with actual WIB export time, output outside the repository, and explicit approval switch:
+```powershell
+node scripts/prepare-public.mjs 'D:\EDITOR RESTI 2026\RESTI_SmartReview_Roster_Import.csv' 'D:\EDITOR RESTI 2026\reviews-YYYYMMDD.csv' 'YYYY-MM-DDTHH:mm:ss+07:00' 'D:\EDITOR RESTI 2026\weekly.public.json' --approved-public-release
 ```
-Set RUN_SEMANTIC=1 untuk smoke test AI. Pengujian menggunakan data sintetis. Akurasi terhadap label pakar dan persetujuan keamanan operasional masih diperlukan. Kode MVP terdahulu dipertahankan sebagai riwayat pengembangan; portal baru memakai src/portal.js.
+3. Inspect the approved JSON locally. Replace only `public/data/weekly.public.json` in the public repository and commit to main. GitHub Actions validates the schema and deploys Pages. Never upload raw CSV or private records. Browser polls every 30 seconds when not searching, subject to deployment/cache.
+4. Editor checks snapshot date. Recommendation is held after 7 days. Workload is a coarse band at capacity 3, not exact; no submission-level duplicate check or detailed workload history in public mode. Verify OJS before assigning.
+
+## Tests
+npm test; npm run test:weekly; node tests/public-snapshot.test.mjs; node scripts/check-public.mjs; npm run build.
+Semantic AI validation and production multi-device test are outstanding. Historical encrypted snapshot files remain in Git history but are no longer assembled or deployed by this build.
