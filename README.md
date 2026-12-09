@@ -5,23 +5,16 @@ Aplikasi satu halaman khusus Jurnal RESTI. Masukkan judul artikel, lihat shortli
 ## Buka aplikasi
 https://agusperdanawindarto.github.io/SmartReview/
 
-Portal otomatis membaca `public/data/weekly.enc.json` dari deployment terbaru. Jika paket produksi belum diterbitkan, tombol **Coba dengan data contoh** menampilkan profil fiktif; tidak boleh digunakan untuk penugasan. Jika paket tersedia, editor cukup membuka dengan frasa sandi sekali per sesi. Tidak ada unggahan CSV pada halaman editor.
+Portal membuka dashboard langsung tanpa password. Tidak ada pengiriman CSV ke GitHub atau penyimpanan data aktual di browser secara persisten. Paket ciphertext lama dipertahankan sebagai arsip dan tidak lagi dibaca oleh portal. Data demo fiktif hanya muncul bila dipilih secara eksplisit.
 
-Paket awal 8 Desember 2026 ditransfer sebagai 19 fragmen ciphertext dalam `snapshots/20261208/`; CI menyusun file asli dan memeriksa SHA-256 sebelum deployment. Pembaruan berikutnya tetap cukup satu file `public/data/weekly.enc.json`, yang diprioritaskan di atas paket awal.
-
-## Pembaruan Sabtu (admin saja)
-1. Unduh OJS Review Report CSV lengkap. Catat tanggal/jam ekspor aktual WIB. Simpan di perangkat terpercaya, di luar repository.
-2. Gunakan roster CSV standar (header `name,affiliation,country,expertise,usernames,mapping_status`) yang sudah disinkronkan dan diperiksa.
-3. Jalankan skrip lokal pada checkout repository (PowerShell, Node 22 atau lebih baru):
-   ```powershell
-   .\scripts\Prepare-Weekly.ps1 -Roster 'D:\private\roster.csv' -Report 'D:\private\reviews.csv' -ExportedAt '2026-12-12T08:00:00+07:00' -Output 'D:\private\weekly.enc.json'
-   ```
-   Contoh tanggal dan path harus diganti dengan nilai aktual. Masukkan frasa sandi editorial yang kuat, unik, minimal 20 karakter, disalurkan ke editor secara aman. Skrip menolak output yang sudah ada untuk menghindari overwrite tidak sengaja.
-4. Setelah persetujuan pengelola editorial untuk menyimpan ciphertext di hosting publik, unggah/replace **hanya** `public/data/weekly.enc.json` melalui GitHub. Push ke main memicu GitHub Actions dan pembaruan Pages otomatis. Periksa hasil Actions dan tanggal data di website.
-5. Jangan pernah mengunggah CSV asli, roster, judul naskah, email, komentar review, frasa sandi atau kunci. GitHub adalah repository publik; ciphertext pun dapat diunduh dan historinya dapat bertahan. Enkripsi bukan pengganti kontrol akses server; perangkat terpercaya dan frasa sandi berentropi tinggi diperlukan. Jangan gunakan data aktual bila kebijakan RESTI melarang penyimpanan ciphertext di publik.
+## Pembaruan Sabtu (admin)
+1. Unduh OJS Review Report CSV dan roster CSV standar (header `name,affiliation,country,expertise,usernames,mapping_status`) pada perangkat tepercaya.
+2. Buka aplikasi, pilih **Update database (CSV lokal)**, pilih kedua file pada impor awal, isi waktu ekspor WIB aktual, lalu tekan **Perbarui data lokal**.
+3. Dalam sesi yang sama, pembaruan berikutnya cukup memilih Review Report CSV bila roster tidak berubah. Data hilang ketika halaman ditutup, dimuat ulang atau tombol Hapus data sesi ditekan.
+4. Jangan unggah CSV asli, roster, judul naskah, email, komentar review, atau kunci ke GitHub. Karena hosting publik tidak memiliki kontrol akses server, pembaruan lokal tidak tersinkronisasi ke seluruh editor. Sinkronisasi privat memerlukan hosting/data privat yang terautentikasi. Gunakan hanya perangkat dan browser tepercaya sesuai kebijakan editorial.
 
 ## Interpretasi
-Snapshot berlaku maksimum tujuh hari (Sabtu ke Sabtu). Bukan data real-time; penugasan baru oleh editor lain tidak tercermin hingga pembaruan. Verifikasi OJS sebelum menugaskan. Batas beban efektif awal 3, skor AI 0.75 (ambang sementara, bukan probabilitas). Data yang identitasnya tidak terverifikasi tidak diikutkan. Tidak ada penugasan otomatis, akun pusat, atau sinkronisasi lokal lintas editor. Enkripsi AES-GCM, PBKDF2-SHA256 600.000 iterasi. Frasa sandi tidak disimpan dalam repository atau browser. Model AI diunduh saat digunakan dan inferensi berjalan di browser.
+Snapshot berlaku maksimum tujuh hari (Sabtu ke Sabtu). Bukan data real-time; penugasan baru oleh editor lain tidak tercermin hingga pembaruan. Verifikasi OJS sebelum menugaskan. Batas beban efektif awal 3, skor AI 0.75 (ambang sementara, bukan probabilitas). Data yang identitasnya tidak terverifikasi tidak diikutkan. Tidak ada penugasan otomatis, akun pusat, atau sinkronisasi lokal lintas editor. Paket historis menggunakan AES-GCM dan PBKDF2-SHA256 600.000 iterasi; tidak digunakan dalam mode lokal tanpa sandi. Model AI diunduh saat digunakan dan inferensi berjalan di browser.
 
 ## Pengujian
 ```sh
