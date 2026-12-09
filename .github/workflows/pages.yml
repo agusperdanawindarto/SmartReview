@@ -10,6 +10,8 @@ on:
       - 'src/**'
       - 'index.html'
       - 'tests/weekly.test.js'
+      - 'tests/multiuser.test.mjs'
+      - 'supabase/**'
       - 'scripts/check-public.mjs'
       - 'package*.json'
 permissions:
@@ -35,14 +37,16 @@ jobs:
       - run: npm test
       - run: npm run test:weekly
       - run: node scripts/check-public.mjs
+      - run: node tests/multiuser.test.mjs
       - run: npm run build
         env:
-          VITE_REQUIRE_CLOUD: 'false'
-          VITE_SUPABASE_URL: ''
-          VITE_SUPABASE_PUBLISHABLE_KEY: ''
+          VITE_REQUIRE_CLOUD: 'true'
+          VITE_SUPABASE_URL: ${{ vars.RESTI_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.RESTI_SUPABASE_PUBLISHABLE_KEY }}
       - run: |
           touch dist/.nojekyll
           test -f dist/index.html
+          test ! -e dist/data/weekly.enc.json
           if find dist -type f \( -iname '*.csv' -o -iname '*.xlsx' -o -iname '*.pdf' -o -iname '*.sql' -o -name '.env*' \) | grep -q .; then
             echo 'Disallowed editorial or configuration file in deployment'
             exit 1

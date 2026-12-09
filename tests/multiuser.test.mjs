@@ -1,0 +1,28 @@
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import {PGlite} from "@electric-sql/pglite";
+const db=new PGlite();
+const admin="00000000-0000-4000-8000-000000000001",editor="00000000-0000-4000-8000-000000000002",stranger="00000000-0000-4000-8000-000000000003";
+await db.exec("create role anon; create role authenticated; create schema auth; create table auth.users(id uuid primary key); create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$; grant usage on schema auth to authenticated,anon; grant execute on function auth.uid() to authenticated,anon;");
+await db.exec(await fs.readFile("supabase/resti-multiuser.sql","utf8"));
+for(const id of [admin,editor,stranger])await db.query("insert into auth.users(id) values($1)",[id]);
+await db.query("insert into resti_members values($1,'admin'),($2,'editor')",[admin,editor]);
+const p={schema:1,mode:"production",exportedAt:new Date().toISOString(),roster:[{name:"Synthetic reviewer",affiliation:"Synthetic",expertise:"Computer Vision",usernames:["demo"],verified:true}],assignments:[{submission:"1",round:"1",stage:"review",username:"demo",assigned:new Date().toISOString().slice(0,10),status:"pending"}]};
+async function as(role,id=""){await db.exec("reset role");await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);await db.exec("set role "+role);}
+const publish=(payload,rev)=>db.query("select public.resti_publish_snapshot($1::jsonb,$2::int) as revision",[JSON.stringify(payload),rev]);
+const count=async()=>Number((await db.query("select count(*) as n from public.resti_snapshot")).rows[0].n);
+await as("anon");await assert.rejects(count);await assert.rejects(()=>publish(p,0));
+await as("authenticated",stranger);assert.equal(await count(),0);await assert.rejects(()=>publish(p,0));
+await as("authenticated",editor);assert.equal(await count(),0);await assert.rejects(()=>publish(p,0));
+await as("authenticated",admin);assert.equal((await publish(p,0)).rows[0].revision,1);
+await assert.rejects(()=>publish(p,0));await assert.rejects(()=>publish({...p,extra:"not allowed"},1));
+await assert.rejects(()=>publish({...p,exportedAt:"2000-01-01T00:00:00Z"},1));
+assert.equal((await publish(p,1)).rows[0].revision,2);
+await as("authenticated",editor);assert.equal(await count(),1);
+assert.equal((await db.query("select revision from public.resti_snapshot")).rows[0].revision,2);
+await assert.rejects(()=>db.exec("delete from public.resti_snapshot"));await assert.rejects(()=>publish(p,2));
+await assert.rejects(()=>db.exec("update public.resti_members set role='admin'"));
+await as("authenticated",stranger);assert.equal(await count(),0);
+await db.exec("reset role");await db.query("delete from resti_members where user_id=$1",[editor]);
+await as("authenticated",editor);assert.equal(await count(),0);
+await db.close();console.log("PASS: anon denied, unknown user denied, editor read-only, admin publish, revision guard, invalid data rejection, revocation.");
