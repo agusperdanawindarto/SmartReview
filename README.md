@@ -19,3 +19,6 @@ node scripts/prepare-public.mjs 'D:\EDITOR RESTI 2026\RESTI_SmartReview_Roster_I
 ## Tests
 npm test; npm run test:weekly; node tests/public-snapshot.test.mjs; node scripts/check-public.mjs; npm run build.
 Semantic AI validation and production multi-device test are outstanding. Historical encrypted snapshot files remain in Git history but are no longer assembled or deployed by this build.
+
+## Workload balancing
+The approved public snapshot retains the same four reviewer fields. State bands: longgar (0), masih tersedia (1–2), penuh (≥3), perlu verifikasi (old accepted review below capacity), and unverified. Legacy hold remains supported. Exact named counts and individual assignments remain local. Dashboard cards filter the directory; default sort is lowest load. Recommendations first enforce relevance and capacity; priority score is 0.65 × relevance + 0.35 × availability (1 for light, 0.5 for limited), a design heuristic, not a validated optimization. Weekly snapshot cannot track new OJS assignments; verify before assigning.
