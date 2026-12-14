@@ -14,4 +14,4 @@ await fs.mkdir(path.dirname(out),{recursive:true});await fs.writeFile(out,JSON.s
 const privateFile=path.join(privateDir,path.basename(out,".json")+".private.html");await fs.writeFile(privateFile,privateReminderHTML(monitoring,p.exportedAt),{flag:"wx"});
 const detailFile=path.join(privateDir,path.basename(out,".json")+".internal.json");await fs.writeFile(detailFile,JSON.stringify({schema:1,exportedAt:p.exportedAt,summary:monitoring.summary,people:monitoring.people})+"\n",{flag:"wx"});
 console.log("PRIVATE_DETAIL:"+detailFile);
-console.log("Prepared "+p.reviewers.length+" profiles and aggregate reminder summary.");console.log("PRIVATE_REPORT:"+privateFile);
+console.log("Prepared "+p.reviewers.length+" profiles and aggregate reminder summary.");const latest=path.join(privateDir,"RESTI Reminder Internal.html");await fs.copyFile(privateFile,latest);console.log("PRIVATE_REPORT:"+latest);

@@ -10,8 +10,8 @@ const balanceStates=publishable(balanceExamples,balanceLoads,new Date().toISOStr
 
 import {parseCSV,importReport} from "../src/core.js";
 import {reminderMonitoring,privateReminderHTML} from "../src/reminders.js";
-const h=["Submission ID","Round","Stage","Reviewer","Date Assigned","Date Notified","Date Confirmed","Date Completed","Response Due Date","Review Due Date","Declined","Cancelled","Date Reminded","Given Name","Family Name"];
-const row=(id,rem,due="2026-12-10",confirmed="2026-12-01 09:00:00",done="",declined="no",cancelled="no")=>[id,1,"Review","private-"+id,"2026-11-30","2026-11-30",confirmed,done,"2026-12-01",due,declined,cancelled,rem,"Private","<Name>"].join(",");
+const h=["Submission ID","Round","Stage","Reviewer","Date Assigned","Date Notified","Date Confirmed","Date Completed","Response Due Date","Review Due Date","Declined","Cancelled","Date Reminded","Given Name","Family Name","Submission Title"];
+const row=(id,rem,due="2026-12-10",confirmed="2026-12-01 09:00:00",done="",declined="no",cancelled="no")=>[id,1,"Review","private-"+id,"2026-11-30","2026-11-30",confirmed,done,"2026-12-01",due,declined,cancelled,rem,"Private","<Name>","Paper "+id].join(",");
 const raw=[h.join(","),row(1,"2026-12-02 09:00:00"),row(2,"2026-11-30 09:00:00"),row(3,""),row(4,"2026-12-02","2026-12-20"),row(5,"2026-12-02","","2026-12-01"),row(6,"2026-12-02","2026-12-10","2026-12-01","2026-12-11"),row(7,"2026-12-02","2026-12-10","2026-12-01","","yes"),row(8,"2026-12-02","2026-12-10","2026-12-01","","no","yes"),row(9,"2026-12-02","2026-12-10",""),row(10,"2026-12-01 10:00:00")].join("\n");
 const m=reminderMonitoring(raw,importReport(raw,"2026-12-14"),"2026-12-14");
 assert.deepEqual(m.summary,{accepted:6,overdue:4,overdueReminded:3,overdueAfterAcceptance:2,overdueEarlierOrUnclear:1,overdueWithoutReminder:1,remindedNotOverdue:1,missingDue:1,reviewersRemindedOverdue:3,reviewersAfterAcceptance:2});
@@ -19,3 +19,5 @@ const extended=checkPublicSnapshot({...p,reminderSummary:m.summary});assert.ok(!
 
 import {filterReminderPeople,validateInternalReminder} from "../src/reminder-detail.js";
 const detail={schema:1,exportedAt:extended.exportedAt,summary:m.summary,people:m.people};assert.equal(validateInternalReminder(detail,extended),detail);assert.equal(filterReminderPeople(m.people,"overdueAfterAcceptance").length,2);assert.equal(filterReminderPeople(m.people,"overdueWithoutReminder").length,1);assert.throws(()=>validateInternalReminder({...detail,exportedAt:"2026-12-01"},extended));assert.throws(()=>validateInternalReminder({...detail,people:[]},extended));console.log("PASS: clickable reminder categories, snapshot matching and counts.");
+
+assert.equal(m.people.flatMap(x=>x.tasks).find(t=>t.submission==="1").title,"Paper 1");assert.ok(privateReminderHTML(m,"2026-12-14").includes("Paper 1"));assert.equal(filterReminderPeople(m.people,"overdue","Paper 1").length,2);console.log("PASS: manuscript titles in internal detail only.");

@@ -38,12 +38,14 @@ function renderReminderRows(){
  const filtered=filterReminderPeople(internalReminder.people,activeReminder,$("reminderSearch").value);
  $("reminderMatch").textContent=filtered.length+" akun • "+filtered.reduce((n,p)=>n+p.tasks.length,0)+" penugasan sesuai filter";
  for(const p of filtered){
-  const tr=el("tr"),name=el("td");name.append(el("strong",p.name),el("small",p.username));
-  const task=el("td"),det=el("details"),sum=el("summary","Lihat "+p.tasks.length+" penugasan");det.append(sum);
-  for(const t of [...p.tasks].sort((a,b)=>b.days-a.days)){const line=el("p","","task-detail");line.append(el("strong","Submission "+t.submission+" · ronde "+t.round),el("small","Deadline: "+t.due+" · "+t.days+" hari terlambat"),el("small","Reminder: "+(t.reminder||"tidak tercatat")),el("small",t.category));det.append(line);}
-  task.append(det);tr.append(name,el("td",String(p.tasks.length),"load-band"),el("td",p.maxDays+" hari","load-full"),task);rows.append(tr);
+  const tasks=[...p.tasks].sort((a,b)=>b.days-a.days);
+  for(const [i,t] of tasks.entries()){
+   const tr=el("tr");if(i===0){tr.className="reviewer-group";const name=el("td","","reviewer-name");name.rowSpan=tasks.length;name.append(el("strong",p.name),el("small",p.username),el("small",tasks.length+" penugasan"));tr.append(name);}
+   const title=el("td","","paper-title");title.append(el("strong",t.title||"Judul tidak tersedia di CSV"),el("small","Submission "+t.submission+" · ronde "+t.round));
+   tr.append(title,el("td",t.reminder||"Belum tercatat"),el("td",t.due),el("td",t.days+" hari","load-full"));rows.append(tr);
+  }
  }
- if(!filtered.length){const tr=el("tr"),td=el("td","Tidak ada hasil sesuai pencarian.");td.colSpan=4;tr.append(td);rows.append(tr);}
+ if(!filtered.length){const tr=el("tr"),td=el("td","Tidak ada hasil sesuai pencarian.");td.colSpan=5;tr.append(td);rows.append(tr);}
 }
 $("reminderBack").addEventListener("click",reminderBack);
 $("reminderSearch").addEventListener("input",renderReminderRows);
