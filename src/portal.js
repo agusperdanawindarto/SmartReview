@@ -1,4 +1,5 @@
-import {openInternal} from "./internal-envelope.js";
+import {openInternal,aes} from "./internal-envelope.js";
+import {getDeviceKey,saveDeviceKey,clearDeviceKey} from "./device-access.js";
 import {reminderViews,filterReminderPeople,validateInternalReminder} from "./reminder-detail.js";
 import {lexicalMatch,topicEvidence} from "./core.js";
 import {checkPublicSnapshot,isStale,synthetic,stateInfo,canRecommend,balanceScore,byWorkload} from "./public-snapshot.js";
@@ -13,16 +14,30 @@ const groups=[["all","Total reviewer",data.reviewers.length],...["light","limite
 for(const [s,k,v] of groups){const b=el("button","","metric metric-filter "+(stateInfo[s]?.cls||""));b.type="button";b.dataset.state=s;b.setAttribute("aria-pressed",String($("loadFilter").value===s));b.append(el("small",k),el("strong",String(v)),el("small",s==="all"?"Lihat semua":stateInfo[s].band==="—"?"Status tidak pasti":"Beban efektif "+stateInfo[s].band));b.addEventListener("click",()=>{chooseFilter(s);$("directory").scrollIntoView({block:"start",behavior:"smooth"});});$("metrics").append(b);}
 status();renderDirectory();renderReminder();void unlockInternal(data);}
 let internalReminder=null,activeReminder=null,internalLoading=false,internalError="";
-// URL fragment is never part of the HTTP request. Keep the key only in this tab memory.
-let accessKey=new URLSearchParams(location.hash.slice(1)).get("internal");
-if(accessKey&&!/^[A-Za-z0-9_-]{43}$/.test(accessKey))accessKey=null;
-async function unlockInternal(snapshot){
- if(!accessKey||!snapshot?.internalEnvelope)return;
- internalLoading=true;internalError="";if(activeReminder)renderReminderRows();
- try{const candidate=validateInternalReminder(await openInternal(snapshot.internalEnvelope,accessKey,snapshot.exportedAt),snapshot);if(data===snapshot)internalReminder=candidate;}
- catch{if(data===snapshot){internalReminder=null;internalError="Tautan akses internal tidak valid atau data tidak dapat dibuka. Minta tautan terbaru kepada administrator.";}}
- finally{if(data===snapshot){internalLoading=false;if(activeReminder)renderReminderRows();}}
+// The same canonical URL is used on every authorized browser.
+let accessKey=null, unlockVersion=0;
+let migrationCode=new URLSearchParams(location.hash.slice(1)).get("internal");
+if(migrationCode)history.replaceState(null,"",location.pathname+location.search);
+const deviceReady=(async()=>{try{accessKey=await getDeviceKey()||null;}catch{} })();
+function accessStatus(){const ready=Boolean(internalReminder);$("editorAccessStatus").textContent=ready?"Akses internal aktif pada browser ini.":"Akses internal belum diaktifkan pada browser ini.";$("editorActivate").hidden=ready;$("editorLock").hidden=!ready&&!accessKey;}
+async function activateEditor(code){
+ if(!data?.internalEnvelope)throw Error("Snapshot internal belum tersedia.");
+ const snapshot=data,k=await aes(code.trim(),"decrypt");
+ const detail=validateInternalReminder(await openInternal(snapshot.internalEnvelope,k,snapshot.exportedAt),snapshot);
+ if(data!==snapshot)throw Error("Snapshot berubah. Ulangi aktivasi.");
+ await saveDeviceKey(k);accessKey=k;internalReminder=detail;internalError="";accessStatus();if(activeReminder)renderReminderRows();
 }
+async function unlockInternal(snapshot){
+ const v=++unlockVersion;internalLoading=true;internalError="";
+ await deviceReady;if(v!==unlockVersion||data!==snapshot)return;
+ try{
+  if(migrationCode&&snapshot.internalEnvelope){const code=migrationCode;migrationCode=null;await activateEditor(code);}
+  else if(accessKey&&snapshot.internalEnvelope){const candidate=validateInternalReminder(await openInternal(snapshot.internalEnvelope,accessKey,snapshot.exportedAt),snapshot);if(v===unlockVersion&&data===snapshot)internalReminder=candidate;}
+ }catch{if(v===unlockVersion&&data===snapshot){internalReminder=null;internalError="Aktivasi perangkat diperlukan kembali.";}}
+ finally{if(v===unlockVersion&&data===snapshot){internalLoading=false;accessStatus();if(activeReminder)renderReminderRows();}}
+}
+$("editorActivate").addEventListener("submit",async e=>{e.preventDefault();const input=$("editorCode");try{await activateEditor(input.value);input.value="";}catch{$("editorAccessStatus").textContent="Kode akses tidak valid atau penyimpanan browser tidak tersedia.";}});
+$("editorLock").addEventListener("click",async()=>{++unlockVersion;accessKey=null;internalReminder=null;migrationCode=null;internalLoading=false;internalError="";try{await clearDeviceKey();}catch{$("editorAccessStatus").textContent="Hapus data situs pada pengaturan browser untuk mencabut akses.";}accessStatus();if(activeReminder)renderReminderRows();});
 function reminderBack(){
  activeReminder=null;$("reminderDetails").hidden=true;$("reminderOverview").hidden=false;$("reminderSearch").value="";$("reminderRows").replaceChildren();$("reminderMetrics").querySelector("button")?.focus();
 }
@@ -34,7 +49,7 @@ function renderReminder(){
  for(const [key,label,cls] of reminderViews){
   const card=el("button","","metric metric-filter "+cls);card.type="button";card.dataset.reminder=key;card.append(el("small",label),el("strong",String(s[key])),el("small","Lihat detail"));card.addEventListener("click",()=>openReminder(key));target.append(card);
  }
- note.textContent="Dari "+s.accepted+" penugasan diterima yang belum selesai. Cakupan seluruh akun pada CSV OJS. Klik kategori untuk detail. Gunakan tautan internal dari administrator untuk membuka tabel secara otomatis.";
+ note.textContent="Dari "+s.accepted+" penugasan diterima yang belum selesai. Cakupan seluruh akun pada CSV OJS. Klik kategori untuk detail. Pada perangkat yang sudah diaktifkan, tabel langsung tampil.";
  if(activeReminder)openReminder(activeReminder);
 }
 function openReminder(key){
@@ -45,7 +60,7 @@ function openReminder(key){
 function renderReminderRows(){
  const rows=$("reminderRows");rows.replaceChildren();$("reminderTable").hidden=!internalReminder;
   $("internalAccess").hidden=Boolean(internalReminder);
- $("internalStatus").textContent=internalLoading?"Membuka data internal...":internalError||"Untuk melihat rincian reviewer dan judul paper, buka tautan akses internal yang dibagikan administrator. Tidak perlu unggah file.";
+ $("internalStatus").textContent=internalLoading?"Membuka data internal...":internalError||"Aktifkan akses editor satu kali pada bagian atas halaman. Setelah itu gunakan alamat yang sama tanpa upload file.";
  if(!internalReminder||!activeReminder){$("reminderMatch").textContent="";return;}
  const filtered=filterReminderPeople(internalReminder.people,activeReminder,$("reminderSearch").value);
  $("reminderMatch").textContent=filtered.length+" akun • "+filtered.reduce((n,p)=>n+p.tasks.length,0)+" penugasan sesuai filter";
