@@ -1,3 +1,3 @@
 import fs from "node:fs/promises";import path from "node:path";import {checkPublicSnapshot} from "../src/public-snapshot.js";
 async function walk(dir){let entries;try{entries=await fs.readdir(dir,{withFileTypes:true});}catch(e){if(e.code==="ENOENT")return;throw e;}for(const e of entries){const p=path.join(dir,e.name);if(e.isDirectory()){await walk(p);continue;}const n=p.split(path.sep).join("/");if(n==="public/data/.gitkeep"&&(await fs.stat(p)).size===0)continue;if(n!=="public/data/weekly.public.json")throw Error("Unexpected public asset: "+p);const s=checkPublicSnapshot(JSON.parse(await fs.readFile(p,"utf8")));if(s.mode!=="approved-public")throw Error("Only authorized public snapshot allowed.");}}
-await walk("public");console.log("PASS: public snapshot field allowlist; no raw CSV or ciphertext deployed.");
+await walk("public");console.log("PASS: public snapshot field allowlist; no raw CSV or plaintext internal records deployed.");

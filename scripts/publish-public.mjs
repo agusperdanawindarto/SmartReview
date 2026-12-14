@@ -5,6 +5,8 @@ import {execFileSync} from "node:child_process";
 import {isDeepStrictEqual} from "node:util";
 import {fileURLToPath} from "node:url";
 import {checkPublicSnapshot,isStale} from "../src/public-snapshot.js";
+import {openInternal} from "../src/internal-envelope.js";
+import {getInternalKey} from "./internal-key.mjs";
 
 const repo="https://github.com/agusperdanawindarto/SmartReview.git";
 const site="https://agusperdanawindarto.github.io/SmartReview/";
@@ -12,7 +14,7 @@ const rel="public/data/weekly.public.json";
 const root=fileURLToPath(new URL("..",import.meta.url));
 const [file,approval]=process.argv.slice(2);
 if(!file||approval!=="--approved-public-release")throw Error("Persetujuan publikasi snapshot diperlukan.");
-const candidate=checkPublicSnapshot(JSON.parse(await fs.readFile(file,"utf8")));
+let candidate=checkPublicSnapshot(JSON.parse(await fs.readFile(file,"utf8")));
 if(candidate.mode!=="approved-public"||isStale(candidate))throw Error("Snapshot bukan data produksi yang masih berlaku.");
 function git(args,cwd,timeout=90000){
  try{return execFileSync("git",args,{cwd,encoding:"utf8",timeout,windowsHide:true,env:{...process.env,GIT_TERMINAL_PROMPT:"0"},stdio:["ignore","pipe","pipe"]}).trim();}
@@ -40,6 +42,11 @@ try{
  console.log("Memeriksa database terbaru di GitHub...");
  git(["clone","--depth","1","--single-branch","--branch","main","--no-tags",repo,temp],root);
  const previous=checkPublicSnapshot(JSON.parse(await fs.readFile(path.join(temp,rel),"utf8")));
+ if(candidate.exportedAt===previous.exportedAt&&previous.internalEnvelope&&candidate.internalEnvelope){
+  const {internalEnvelope:a,...baseA}=candidate,{internalEnvelope:b,...baseB}=previous;
+  const key=await getInternalKey();
+  if(isDeepStrictEqual(baseA,baseB)&&isDeepStrictEqual(await openInternal(a,key,candidate.exportedAt),await openInternal(b,key,previous.exportedAt)))candidate=previous;
+ }
  if(compare(candidate,previous)>0){
   await fs.writeFile(path.join(temp,rel),JSON.stringify(candidate)+"\n","utf8");
   // Read the installed repository's identity, not an access token.

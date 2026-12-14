@@ -1,0 +1,9 @@
+// The key is a 256-bit bearer secret. Never send it to a server or commit it.
+const enc=new TextEncoder(),dec=new TextDecoder("utf-8",{fatal:true});
+export function toB64(bytes){let s="";for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
+export function fromB64(s){if(typeof s!=="string"||!s.length||!/^[A-Za-z0-9_-]+$/.test(s)||s.length%4===1)throw Error("Invalid encoded value");const x=Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));if(toB64(x)!==s)throw Error("Noncanonical encoding");return x;}
+export function validateEnvelope(e){if(!e||Object.keys(e).sort().join(",")!=="alg,ciphertext,iv"||e.alg!=="A256GCM"||typeof e.iv!=="string"||e.iv.length!==16||typeof e.ciphertext!=="string"||e.ciphertext.length<22||e.ciphertext.length>20*1024*1024)throw Error("Invalid encrypted internal snapshot");if(fromB64(e.iv).length!==12||fromB64(e.ciphertext).length<16)throw Error("Invalid encrypted data");return e;}
+async function aes(key,usage){const raw=fromB64(key);if(raw.length!==32)throw Error("Invalid internal access key");return crypto.subtle.importKey("raw",raw,{name:"AES-GCM"},false,[usage]);}
+const aad=stamp=>enc.encode("RESTI-SmartReview/internal/v1/"+stamp);
+export async function sealInternal(detail,key){const iv=crypto.getRandomValues(new Uint8Array(12)),k=await aes(key,"encrypt");const ciphertext=await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:aad(detail.exportedAt),tagLength:128},k,enc.encode(JSON.stringify(detail)));return validateEnvelope({alg:"A256GCM",iv:toB64(iv),ciphertext:toB64(new Uint8Array(ciphertext))});}
+export async function openInternal(e,key,stamp){validateEnvelope(e);const k=await aes(key,"decrypt");const raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:fromB64(e.iv),additionalData:aad(stamp),tagLength:128},k,fromB64(e.ciphertext));return JSON.parse(dec.decode(raw));}

@@ -1,10 +1,12 @@
+import {validateEnvelope} from "./internal-envelope.js";
 import {validateReminderSummary} from "./reminders.js";
 export const MAX_AGE=7*86400000;
 export const states=["light","limited","full","review-check","hold","unverified"];
 export function checkPublicSnapshot(p){
- if(!p||!["exportedAt,mode,reviewers,schema","exportedAt,mode,reminderSummary,reviewers,schema"].includes(Object.keys(p).sort().join(","))||p.schema!==2||!["approved-public","synthetic"].includes(p.mode)||!Number.isFinite(Date.parse(p.exportedAt))||!Array.isArray(p.reviewers)||!p.reviewers.length||p.reviewers.length>5000)throw Error("Invalid public snapshot");
+ if(!p||!["exportedAt,mode,reviewers,schema","exportedAt,mode,reminderSummary,reviewers,schema","exportedAt,internalEnvelope,mode,reminderSummary,reviewers,schema"].includes(Object.keys(p).sort().join(","))||p.schema!==2||!["approved-public","synthetic"].includes(p.mode)||!Number.isFinite(Date.parse(p.exportedAt))||!Array.isArray(p.reviewers)||!p.reviewers.length||p.reviewers.length>5000)throw Error("Invalid public snapshot");
  for(const r of p.reviewers){if(!r||Object.keys(r).sort().join(",")!=="affiliation,expertise,name,state"||!states.includes(r.state)||typeof r.name!=="string"||!r.name.trim()||r.name.length>250||typeof r.affiliation!=="string"||r.affiliation.length>500||typeof r.expertise!=="string"||r.expertise.length>2000||[r.name,r.affiliation,r.expertise].some(s=>s.includes("@")))throw Error("Invalid public reviewer fields");}
  if(Object.hasOwn(p,"reminderSummary"))validateReminderSummary(p.reminderSummary);
+ if(Object.hasOwn(p,"internalEnvelope")){if(p.mode!=="approved-public"||!p.reminderSummary)throw Error("Invalid internal snapshot");validateEnvelope(p.internalEnvelope);}
  return p;
 }
 export function isStale(p,now=Date.now()){const age=now-Date.parse(p.exportedAt);return age>MAX_AGE||age< -300000;}

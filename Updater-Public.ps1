@@ -1,6 +1,6 @@
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.Windows.Forms
-$notice='Snapshot publik berisi nama, afiliasi, kepakaran dan kategori beban reviewer dan ringkasan reminder agregat. Rincian nama reminder tetap lokal. CSV mentah tidak dikirim. Lanjut hanya jika publikasi ini disetujui pengelola RESTI.'
+$notice='Snapshot publik berisi nama, afiliasi, kepakaran dan kategori beban reviewer dan ringkasan reminder agregat. Rincian penugasan dienkripsi untuk tautan internal. CSV mentah dan kunci akses tidak dikirim. Lanjut hanya jika publikasi ini disetujui pengelola RESTI.'
 if([System.Windows.Forms.MessageBox]::Show($notice,'RESTI Database Updater',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Warning) -ne 'Yes'){exit}
 $picker=New-Object System.Windows.Forms.OpenFileDialog
 $picker.InitialDirectory='D:\EDITOR RESTI 2026'
@@ -19,10 +19,10 @@ try{
  $lines=New-Object 'System.Collections.Generic.List[string]'
  & node (Join-Path $PSScriptRoot 'scripts\publish-public.mjs') $out '--approved-public-release' 2>&1 | ForEach-Object { $line=$_.ToString(); $lines.Add($line); Write-Host $line }
  if($LASTEXITCODE -ne 0){throw ($lines -join [Environment]::NewLine)}
- $website='https://agusperdanawindarto.github.io/SmartReview/'
+ $website=Join-Path $env:LOCALAPPDATA 'RESTI SmartReview\RESTI SmartReview Internal.url'
  if($lines.Contains('RESULT:LIVE')){
   [System.Windows.Forms.MessageBox]::Show('Berhasil. Database terbaru sudah tersedia di website untuk seluruh editor.','RESTI - UPDATE BERHASIL')|Out-Null
-  Start-Process $website
+  Start-Process -FilePath $website
  }elseif($lines.Contains('RESULT:SUPERSEDED')){
   [System.Windows.Forms.MessageBox]::Show('Website telah memuat snapshot yang lebih baru. Periksa tanggal data.','RESTI - Snapshot lebih baru')|Out-Null
   Start-Process $website
