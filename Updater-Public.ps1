@@ -1,6 +1,6 @@
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.Windows.Forms
-$notice='Snapshot publik berisi nama, afiliasi, kepakaran dan kategori beban reviewer. CSV mentah tidak dikirim. Lanjut hanya jika publikasi ini disetujui pengelola RESTI.'
+$notice='Snapshot publik berisi nama, afiliasi, kepakaran dan kategori beban reviewer dan ringkasan reminder agregat. Rincian nama reminder tetap lokal. CSV mentah tidak dikirim. Lanjut hanya jika publikasi ini disetujui pengelola RESTI.'
 if([System.Windows.Forms.MessageBox]::Show($notice,'RESTI Database Updater',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Warning) -ne 'Yes'){exit}
 $picker=New-Object System.Windows.Forms.OpenFileDialog
 $picker.InitialDirectory='D:\EDITOR RESTI 2026'
@@ -14,6 +14,8 @@ try{
  $msg=& node (Join-Path $PSScriptRoot 'scripts\prepare-public.mjs') 'D:\EDITOR RESTI 2026\RESTI_SmartReview_Roster_Import.csv' $picker.FileName $stamp $out '--approved-public-release' 2>&1
  if($LASTEXITCODE -ne 0){throw ($msg -join [Environment]::NewLine)}
  Write-Host ($msg -join [Environment]::NewLine)
+ $privateReport=($msg | ForEach-Object {$_.ToString()} | Where-Object {$_ -like "PRIVATE_REPORT:*"} | Select-Object -First 1)
+ if($privateReport){$privateReport=$privateReport.Substring(15);if(Test-Path -LiteralPath $privateReport){Start-Process -FilePath $privateReport}}
  $lines=New-Object 'System.Collections.Generic.List[string]'
  & node (Join-Path $PSScriptRoot 'scripts\publish-public.mjs') $out '--approved-public-release' 2>&1 | ForEach-Object { $line=$_.ToString(); $lines.Add($line); Write-Host $line }
  if($LASTEXITCODE -ne 0){throw ($lines -join [Environment]::NewLine)}
